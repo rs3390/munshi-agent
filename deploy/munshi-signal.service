@@ -1,0 +1,25 @@
+# Signal for the agent: a separate service, so Signal trouble never stops the
+# agent. Talks to the agent only through its API. Installed by
+# deploy/install.sh once [signal] is set in config.ini.
+#   Switch Signal off:  sudo systemctl stop munshi-signal
+
+[Unit]
+Description=The agent's Signal bridge
+After=network-online.target munshi.service tailscaled.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=__USER__
+WorkingDirectory=__REPO__
+ExecStart=/usr/bin/python3 -m munshi signal
+Environment=PYTHONUNBUFFERED=1
+# signal-cli exits if Signal or the network drops; start again shortly.
+Restart=always
+RestartSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,11 @@
+# Local settings and anything machine-specific stay out of the repository.
+config.ini
+logs/
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+_to_delete/
+eval-results/
+# My own working notes for the story of the fictional brain. Private.
+inputs/

@@ -1,0 +1,24 @@
+# Runs the agent as a service: starts on boot, restarts if it crashes.
+# Installed by deploy/install.sh. Edit there, not in /etc.
+
+[Unit]
+Description=Personal agent (munshi)
+After=network-online.target ollama.service tailscaled.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=__USER__
+WorkingDirectory=__REPO__
+ExecStart=/usr/bin/python3 -m munshi serve
+Environment=PYTHONUNBUFFERED=1
+# If Tailscale or Ollama is not ready yet, try again shortly.
+Restart=on-failure
+RestartSec=15
+# Modest hardening: no new privileges, a private /tmp, system folders read-only.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target
