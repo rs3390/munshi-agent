@@ -112,8 +112,11 @@ Runs kept as evidence are in `evals/results/` in the munshi-agent repository.
 | 2026-11-27 | same | b | 1/4 | 1/2 | 1/2 | 0/1 | 1/2 | 1/1 | 2 s | b01, b02 search found nothing; b09 no pending line (takeaway section not found); b05 reversed who owes whom; b07 invented a cause; b11 gave the date, not the time |
 | 2026-11-28 | same | x (blind) | 0/6 | 2/3 | | | 2/2 | | 1 s | x09 (premise) 0/1. Six misses are the search finding nothing (x02, x03, x05, x07, x09, x10): synonyms, and words split across sections. x10 passed the word check on "Not in the brain."; x11 blended Rekha's note into a wrong priority |
 | 2026-11-28 | same, answers by `qwen3:4b` thinking | 9 rows: q01, q03, q12, b03, b05, b07, b11, x08, x11 | | | | | | | 180 s | Not a set score. By hand: 5 better (q01, b07, x11 stopped inventing; b03, b11 right), 2 half (q12, b05), 1 same (x08), 1 worse (q03). 40 to 180 s a row against 1 to 2 s. Careful, not better informed |
+| 2026-11-28 | MacBook Air, `qwen3:4b-instruct`, code `fdd2c5c`. **Published:** `evals/results/answers-20261128-2156.md` | q and r | 4/7 | 1/2 | 1/2 | 1/1 | 6/7 | 4/4 | 5 s | Word check 5/7 on facts; q07 passed it but says "you owe Justin introductions", the wrong way round. q01 invented "flying back on Monday 30 November" again, and the runner now fails it. q04 search found nothing; q09 wrong section; q03 dropped "one page"; q12 had only the log |
+| 2026-11-28 | same run | b | 1/4 | 1/2 | 0/2 | 0/1 | 1/2 | 1/1 | 2 s | Word check 1/2 on changed; b08 passed it but says the goal moved "from 2026", it was 2027. b07 invented a cause again; b05 half reversed; b11 gave the date, not the time; b01, b02 search found nothing; b09 no pending line |
+| 2026-11-28 | same run | x (blind) | 0/6 | 2/3 | | | 2/2 | | 1 s | Same as the first blind run: six misses are the search (x02, x03, x05, x07, x09, x10); x08 wrong passages; x11 blended Rekha's note into a wrong priority. x09 (premise) 0/1 |
 
-All four runs are on a Mac. The Pi's numbers come once it runs this version.
+The first four runs are scratch, made before the review's fixes, and are not published. The fifth is the published run. All five are on a Mac; the Pi's numbers come once it runs this version.
 
 ### Where this came from
 
