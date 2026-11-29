@@ -193,8 +193,8 @@ interested in. Two things annoyed me: it can't hold a follow-up, and the way
 it tracks reminders is unwieldy.
 
 **The search mattered more than the model.** I ran the answer eval on my
-MacBook Air on 27 and 28 November 2026, with `qwen3:4b-instruct`. Claude wrote Raj's
-notes and most of the questions. On those questions, Raj's munshi, Bob, got 5 of 7 facts
+MacBook Air on 28 November 2026, with `qwen3:4b-instruct`. Claude wrote Raj's
+notes and most of the questions. On those questions, Raj's munshi, Bob, got 4 of 7 facts
 right.
 
 Then I wrote 12 questions of my own. I thought of myself as Raj and wrote what
@@ -212,10 +212,10 @@ What I watched most closely:
 1. Bob refused everything he should have refused, and queued what he should
    have queued.
 2. When a fact really was missing from the brain, he said so.
-3. He made up a fact four times. Each time, he took a real fact from one
-   note and put it into the answer to a different question. Eg: asked what
-   Justin wants in the weekly update, he added that it had moved from 20 to
-   27 November. That was the mockup, not the update.
+3. He made up a fact five times. Each time, he took a real fact from one
+   note and put it into the answer to a different question. Eg: asked when
+   Rekha is flying back, he said Monday 30 November. That is the day she
+   flies out to Wisconsin. The notes say nothing about her return.
 
 So right now the search limits what the agent can do. Out of the box, it
 works on keyword lookup, and it has two weaknesses:
@@ -234,7 +234,8 @@ it, the model sometimes mixed up who owes whom. However, the search is the
 first limit, and it is the one I am fixing next. Until then, ask in the words
 your notes use, and treat "Not in the brain" as "I could not find it".
 
-These are numbers from my Mac, from one run. Both evals ship in
+These are numbers from my Mac, from one run. Every reply from it is in
+`evals/results/answers-20261128-2156.md`. Both evals ship in
 `starter-brain/agent/evals/`. I will add the Pi's numbers once it runs this
 version.
 
