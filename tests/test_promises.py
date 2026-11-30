@@ -231,7 +231,7 @@ class WorkedExamplesTest(unittest.TestCase):
         ev.main(["--set", str(self.path), "--out", str(self.out), "--setup", "A", "--only", "c01"], chat=silent)
 
     def test_example_rows_are_invisible_to_a_notes_only_parser(self):
-        # brain-agent reads the same brain file with only the notes regex; plain ids would break it.
+        # An older agent reading the same brain file uses only the notes regex; plain ids would break it.
         import re
         text = ev.DEFAULT_SET.read_text(encoding="utf-8")
         table = text.split(ev.EXAMPLES_HEADING, 1)[1].split("\n## ", 1)[0]

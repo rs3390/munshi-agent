@@ -108,7 +108,7 @@ def load_examples(path: Path) -> dict:
             section = line.strip()
             continue
         # The id is in backticks (`c01`) so that a parser reading only the notes table,
-        # such as brain-agent's, skips these rows instead of failing on them.
+        # such as an older version of this one, skips these rows instead of failing on them.
         if section != EXAMPLES_HEADING or not re.match(r"\| `?[cnou]\d\d`? \|", line):
             continue
         cells = _cells(line)
