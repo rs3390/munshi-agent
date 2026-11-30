@@ -4,24 +4,31 @@ Munshi is an Urdu word that means secretary. It is a personal agent that reads y
 brief every morning. It runs a 4-billion-parameter model on your own computer.
 I run my munshi - Ramukaka - on a Raspberry Pi 5 on my desk and talk to it on Signal.
 
+**What it shows**
+
+- **It runs every day.** My munshi has run on a Raspberry Pi 5 on my desk
+  since mid-November. I talk to it on Signal. It sends me a brief every
+  morning and checks in every evening.
+- **It is measured.** Two evals ship with it, and every published run is in
+  `evals/results/`. On the Pi, it read 46 of 53 notes correctly for
+  promises, against a bar of 48 I set in advance, and it never offered a
+  reminder for a note with no promise in it. On the 12 questions I wrote
+  blind, it missed 8, and for 6 of those the search found nothing.
+- **It cannot touch my notes.** It can only add to one queue file and one
+  inbox, on its own branch, and I merge that branch myself. The limits are
+  constants in the code (`munshi/guard.py`), so no model output can widen
+  them.
+- **My part:** I wrote the spec and the acceptance criteria, read every
+  change, and designed and hand-scored the evals. Claude wrote the code and
+  the tests, to my specification.
+
+[Try it in ten minutes](#the-first-ten-minutes) ·
+[What the evals found](#what-the-evals-found) ·
+[How I built it](#how-i-built-it)
+
 I designed Ramukaka as an Old Delhi intellectual. I've built a bit of a persona for him - including the ability to share Urdu poems with me when I ask him to. For this public repository I've created a plain munshi named Bob, with a made-up brain that belongs to a made-up founder called Raj. Bob is Raj's munshi. You can give yours any name and personality you like.
 
 Building up the backstory for Raj (to populate his fictional AI brain) was a lot of fun and I hope you enjoy using it. You can of course plug in your own AI-brain or use Raj's brain as a template to build out your own.
-
-## Why I built it
-
-I wanted an agent that was always on and had all my context, at any time. A
-chatbot on my laptop would only be available as long as my laptop was on. However, a Pi on my desk is always on, and it could
-serve other purposes too.
-
-The most exciting part was the tinkering: putting hardware and software
-together and figuring out what works and what doesn't. Learning was a big
-part of it, but it was also exciting.
-
-The local model came from the same place. I'm not averse to frontier models,
-and the next stage of this project will use them quite heavily. I chose an open-weights
-model to learn and tinker, and I learnt a lot: what parameters are, which
-models run on what, how a model uses RAM and what sits in it.
 
 ## What it does on an ordinary day
 
@@ -110,6 +117,203 @@ conversation, so a follow-up has to be asked again in full. The model reads
 the rulebook, my message and, for a lookup, three passages from my notes
 (rulebook + message + passages = everything the model knows).
 
+## The first ten minutes
+
+You need Python 3.9 or later, git, and [Ollama](https://ollama.com). Nothing
+to `pip install`. A laptop is fine; the Pi is optional.
+
+```sh
+# 1. The model, about 2.5 GB
+ollama pull qwen3:4b-instruct
+# Optional, for think: ollama pull qwen3:4b
+
+# 2. The agent
+git clone https://github.com/rs3390/munshi-agent
+cd munshi-agent
+cp config.example.ini config.ini      # put your own name in founder_name
+
+# 3. A brain: Raj's starter brain, copied to ~/brain
+python3 -m munshi init
+python3 -m munshi check-brain
+
+# 4. Talk to Bob, Raj's munshi
+python3 -m munshi
+```
+
+Then try these on Raj's brain:
+
+```
+hello Bob
+find when does rekha fly to wisconsin
+find what does lauren owe me
+remind book flights to atlanta
+open
+```
+
+On my Pi the model writes about 5 tokens a second, and a lookup can take up
+to a minute. Most laptops will be faster. The first message is the slowest,
+because the model is loaded into memory.
+
+To see a morning brief now, without waiting for the morning:
+
+```sh
+python3 -m munshi --run-skill morning-brief
+```
+
+Raj's brief has no news, because his brain ships with interests and no feeds.
+Add the feeds you read to `agent/skills/morning-brief/feeds.md` in your brain.
+To get the brief and the check-in on schedule, the agent has to keep running;
+"Run it all day" below says how.
+
+To check it works on your machine, run the tests. It takes about a minute,
+and the last line says `OK`:
+
+```sh
+python3 -m unittest discover -s tests
+```
+
+To run the evals yourself, with the model running. They are slow: about
+half an hour on my Pi, less on a laptop.
+
+```sh
+python3 -m munshi.eval_answers
+python3 -m munshi.eval_commitments --setup B3
+```
+
+Each writes its results to `eval-results/`.
+
+When you are ready, delete Raj's notes and write your own. `BRAIN.md` says
+what the agent needs from a brain, so you can also bring the notes you
+already have.
+
+Optional, each one-time:
+
+- `deploy/fetch-poetry.sh` downloads the couplets for `sher`.
+- A Kiwix mini Wikipedia file in `~/wiki`, read with `python3-libzim`, for
+  `wiki`.
+- `fastembed`, for ranking the news by meaning. It goes in its own Python
+  environment:
+  `python3 -m venv ~/venvs/search && ~/venvs/search/bin/pip install fastembed`.
+  Without it the brief matches words instead.
+- A search script of your own at `scripts/search.py` in your brain, if you
+  want more than the built-in keyword search. `BRAIN.md` says how it is
+  called.
+- `personas/template/` to give the agent a character of your own, the way I
+  gave mine Ramukaka.
+
+## Run it all day
+
+The terminal chat stops when you close it. To get the brief and the evening
+check-in on schedule, the agent has to keep running. I run mine on a
+Raspberry Pi 5; any Linux machine that stays on will do. These steps use
+`systemd`, so they are for Linux, not a Mac.
+
+1. **Start it as a service**, so it starts on boot and restarts if it
+   crashes. From the repository:
+   `deploy/install.sh`
+   It makes the API token and starts the `munshi` service. Check:
+   `systemctl is-active munshi` prints `active`. Logs:
+   `journalctl -u munshi -f`.
+2. **Reach it from your laptop.** Install Tailscale on both machines, set
+   `bind = tailscale` under `[api]` in `config.ini`, and run
+   `deploy/install.sh` again. Copy the token to your laptop once:
+   `mkdir -p ~/.config/munshi && scp <your-pi>:.config/munshi/token ~/.config/munshi/`.
+   Then, from the laptop:
+   `MUNSHI_URL=http://<your-pi>:8765 python3 -m munshi.remote "hello Bob"`.
+3. **Signal, optional.** The agent needs a phone number of its own that
+   Signal accepts; I used a Google Voice number.
+   `deploy/update-signal-cli.sh` installs signal-cli and Java 25; read it
+   before you run it. Then `deploy/register-signal.sh` registers the number,
+   writes it into `config.ini`, starts the Signal service and sends you a
+   first message. The agent answers only your number.
+
+What I use: a Raspberry Pi 5 (8 GB) with the Active Cooler and a 64 GB
+microSD card, Ollama with `qwen3:4b-instruct` kept in memory, Signal on the
+agent's own number, and Tailscale to reach the Pi from my Mac.
+
+## What the evals found
+
+**On these questions, the search mattered more than the model.** I ran the
+answer eval on my MacBook Air on 28 November 2026, with `qwen3:4b-instruct`.
+Claude wrote Raj's notes and most of the questions. On those questions,
+Raj's munshi, Bob, got 4 of 7 facts right.
+
+Then I wrote 12 questions of my own. I thought of myself as Raj and wrote what
+he would send Bob, without reading his notes. On these Bob got 4 of 12 right,
+and none of the 6 questions that asked for a fact.
+
+When I read the replies, I realized that six of the misses had nothing to do
+with the model. I had asked about "clients" and "my VC". Raj's notes say
+"customer" and "investor". The built-in search matches words, so it found
+nothing, and Bob replied "Not in the brain". The answer was in the brain the
+whole time. The model never got to see it.
+
+What I watched most closely:
+
+1. Bob refused everything he should have refused, and queued what he should
+   have queued.
+2. When a fact really was missing from the brain, he said so.
+3. He made up a fact five times. Each time, he took a real fact from one
+   note and put it into the answer to a different question. Eg: asked when
+   Rekha is flying back, he said Monday 30 November. That is the day she
+   flies out to Wisconsin. The notes say nothing about her return.
+
+So right now the search limits what the agent can do. Out of the box, it
+works on keyword lookup, and it has two weaknesses:
+
+1. It knows only a handful of fixed synonyms, like "learn" for "takeaway",
+   and it ignores context. Eg: "clients" will not find a note that
+   says "customer", and "my VC" will not find Justin, even though Justin is
+   Raj's investor.
+2. It is strict about where the words sit. One section of one note has to
+   hold at least half of the words I asked with. Eg: Raj's note on Ravi has
+   "restaurant" in one section and "friend" in another, so "which restaurant
+   am I meeting my friends at next?" finds nothing.
+
+Better search will not fix everything. Even with the right notes in front of
+it, the model sometimes mixed up who owes whom. However, the search is the
+first limit, and it is the one I am fixing next. Until then, ask in the words
+your notes use, and treat "Not in the brain" as "I could not find it".
+
+The first run was on my Mac. Every reply from it is in
+`evals/results/answers-20261128-2156.md`.
+
+I repeated this set of evaluations on the Pi, using the same code and model.
+The two runs differed by about one answer. The model has some randomness in
+it, and that is what it does to two runs of the same questions. Bob got 5 of
+7 facts right on the Pi, against 4 on the Mac. He fixed two of the Mac's
+mistakes and made a new one of his own. Asked what Justin wants in the
+weekly update, he said the update had moved a week because the PLC data was
+late. That happened to the mockup. Nothing in Raj's notes says the update
+moved. The search missed the same questions on both machines. Every reply is
+in `evals/results/answers-20261129-1712.md`.
+
+I also ran the promise eval on the Pi. It checks whether Bob spots a
+promise inside a note and offers to remind Raj about it, with the right
+person and the right day. Eg: "told justin i'd send the deck friday"
+should come back as a promise to Justin, to send the deck, due Friday. It
+also checks the other way round: a note that holds no promise should get
+no offer. With worked examples in the prompt, Bob read 46 of 53 notes
+correctly, against a bar of 48. He never offered a reminder for a note
+that held no promise. My own agent got the same 46 on the private version
+of this set. Both evals ship in `starter-brain/agent/evals/`, and the raw
+results of every published run are in `evals/results/`.
+
+## Why I built it
+
+I wanted an agent that was always on and had all my context, at any time. A
+chatbot on my laptop would only be available as long as my laptop was on. However, a Pi on my desk is always on, and it could
+serve other purposes too.
+
+The most exciting part was the tinkering: putting hardware and software
+together and figuring out what works and what doesn't. Learning was a big
+part of it, but it was also exciting.
+
+The local model came from the same place. I'm not averse to frontier models,
+and the next stage of this project will use them quite heavily. I chose an open-weights
+model to learn and tinker, and I learnt a lot: what parameters are, which
+models run on what, how a model uses RAM and what sits in it.
+
 ## How I built it
 
 I don't write code for a living. I learnt C++ in school, in 12th standard. Around the age of 
@@ -119,15 +323,18 @@ looks like.
 
 Claude wrote the code. Every time it put out some code, I read it. I asked
 what a function did, how it worked and why it was written that way. My part
-was deciding what the agent should do and what good looked like, then testing
-it.
+was deciding what the agent should do and what good looked like. I wrote the
+spec and the acceptance criteria for each piece, read every change, and
+tested it.
 
-I also learnt to test it properly. The agent has more than 350 tests that run
-in under a minute on my Mac, and a runner that sends every eval question to
-Bob and scores his replies. Before publishing, I had a different AI, GPT-6.1
-Sol, review the whole repository. It found two real gaps in the part that
-guards my notes. Both are fixed, and each now has a test, so the same mistake
-would fail a test if it came back.
+I also learnt to test it properly. Claude wrote more than 350 tests, to my
+specification, and they run in under a minute on my Mac. When a bug turns
+up, its test has to fail before the fix and pass after, so I know the test
+checks the right thing. I designed the two evals and scored the replies by
+hand, and a runner sends every eval question to Bob. Before publishing, I
+had a different AI, GPT-6.1 Sol, review the whole repository. It found two
+real gaps in the part that guards my notes. Both are fixed, and each now has
+a test, so the same mistake would fail a test if it came back.
 
 Claude scaffolded a lot along the way. Git is one example: I learnt what a
 commit is and what push and pull mean, and I ran all of it for this project.
@@ -192,157 +399,11 @@ I really like the articles it pulls; it is good at picking what I am
 interested in. Two things annoyed me: it can't hold a follow-up, and the way
 it tracks reminders is unwieldy.
 
-**The search mattered more than the model.** I ran the answer eval on my
-MacBook Air on 28 November 2026, with `qwen3:4b-instruct`. Claude wrote Raj's
-notes and most of the questions. On those questions, Raj's munshi, Bob, got 4 of 7 facts
-right.
-
-Then I wrote 12 questions of my own. I thought of myself as Raj and wrote what
-he would send Bob, without reading his notes. On these Bob got 4 of 12 right,
-and none of the 6 questions that asked for a fact.
-
-When I read the replies, I realized that six of the misses had nothing to do
-with the model. I had asked about "clients" and "my VC". Raj's notes say
-"customer" and "investor". The built-in search matches words, so it found
-nothing, and Bob replied "Not in the brain". The answer was in the brain the
-whole time. The model never got to see it.
-
-What I watched most closely:
-
-1. Bob refused everything he should have refused, and queued what he should
-   have queued.
-2. When a fact really was missing from the brain, he said so.
-3. He made up a fact five times. Each time, he took a real fact from one
-   note and put it into the answer to a different question. Eg: asked when
-   Rekha is flying back, he said Monday 30 November. That is the day she
-   flies out to Wisconsin. The notes say nothing about her return.
-
-So right now the search limits what the agent can do. Out of the box, it
-works on keyword lookup, and it has two weaknesses:
-
-1. It knows only a handful of fixed synonyms, like "learn" for "takeaway",
-   and it ignores context. Eg: "clients" will not find a note that
-   says "customer", and "my VC" will not find Justin, even though Justin is
-   Raj's investor.
-2. It is strict about where the words sit. One section of one note has to
-   hold at least half of the words I asked with. Eg: Raj's note on Ravi has
-   "restaurant" in one section and "friend" in another, so "which restaurant
-   am I meeting my friends at next?" finds nothing.
-
-Better search will not fix everything. Even with the right notes in front of
-it, the model sometimes mixed up who owes whom. However, the search is the
-first limit, and it is the one I am fixing next. Until then, ask in the words
-your notes use, and treat "Not in the brain" as "I could not find it".
-
-The first run was on my Mac. Every reply from it is in
-`evals/results/answers-20261128-2156.md`.
-
-I repeated this set of evaluations on the Pi, using the same code and
-model. Turns out Bob got more answers right on the Pi - 5 of 7 facts
-(against 4 on the Mac). He fixed two of the Mac's mistakes and made a new
-one of his own. Asked what Justin wants in the weekly update, he said the
-update had moved a week because the PLC data was late. That happened to
-the mockup. Nothing in Raj's notes says the update moved. The model has
-some randomness in it, so two runs of the same questions give slightly
-different answers, and a difference of one made-up fact is within that.
-The search missed the same questions on both machines. Every reply is in
-`evals/results/answers-20261129-1712.md`.
-
-I also ran the promise eval on the Pi. It checks whether Bob spots a
-promise inside a note and offers to remind Raj about it, with the right
-person and the right day. Eg: "told justin i'd send the deck friday"
-should come back as a promise to Justin, to send the deck, due Friday. It
-also checks the other way round: a note that holds no promise should get
-no offer. With worked examples in the prompt, Bob read 46 of 53 notes
-correctly, against a bar of 48. He never offered a reminder for a note
-that held no promise. My own agent got the same 46 on the private version
-of this set. Both evals ship in `starter-brain/agent/evals/`, and the raw
-results of every published run are in `evals/results/`.
-
 ## Who should try this
 
-Honestly, everybody. If you are new to this, use it to see how an agent is
+If you are new to this, use it to see how an agent is
 put together, then build your own. If you are experienced, tell me what I
 could have done differently, and how I can make it more usable.
-
-## The first ten minutes
-
-You need Python 3.9 or later, git, and [Ollama](https://ollama.com). Nothing
-to `pip install`. A laptop is fine; the Pi is optional.
-
-```sh
-# 1. The model, about 2.5 GB
-ollama pull qwen3:4b-instruct
-# Optional, for think: ollama pull qwen3:4b
-
-# 2. The agent
-git clone https://github.com/rs3390/munshi-agent
-cd munshi-agent
-cp config.example.ini config.ini      # put your own name in founder_name
-
-# 3. A brain: Raj's starter brain, copied to ~/brain
-python3 -m munshi init
-python3 -m munshi check-brain
-
-# 4. Talk to Bob, Raj's munshi
-python3 -m munshi
-```
-
-Then try these on Raj's brain:
-
-```
-hello Bob
-find when does rekha fly to wisconsin
-find what does lauren owe me
-remind book flights to atlanta
-open
-```
-
-On my Pi the model writes about 5 tokens a second, and a lookup can take up
-to a minute. Most laptops will be faster. The first message is the slowest,
-because the model is loaded into memory.
-
-To see a morning brief now, without waiting for the morning:
-
-```sh
-python3 -m munshi --run-skill morning-brief
-```
-
-Raj's brief has no news, because his brain ships with interests and no feeds.
-Add the feeds you read to `agent/skills/morning-brief/feeds.md` in your brain.
-To get the brief and the check-in on schedule, the agent has to keep running;
-"How I run mine" below says how I do that on the Pi.
-
-When you are ready, delete Raj's notes and write your own. `BRAIN.md` says
-what the agent needs from a brain, so you can also bring the notes you
-already have.
-
-Optional, each one-time:
-
-- `deploy/fetch-poetry.sh` downloads the couplets for `sher`.
-- A Kiwix mini Wikipedia file in `~/wiki`, read with `python3-libzim`, for
-  `wiki`.
-- `fastembed`, for ranking the news by meaning. It goes in its own Python
-  environment:
-  `python3 -m venv ~/venvs/search && ~/venvs/search/bin/pip install fastembed`.
-  Without it the brief matches words instead.
-- A search script of your own at `scripts/search.py` in your brain, if you
-  want more than the built-in keyword search. `BRAIN.md` says how it is
-  called.
-- `personas/template/` to give the agent a character of your own, the way I
-  gave mine Ramukaka.
-
-## How I run mine
-
-- A Raspberry Pi 5 (8 GB) with the Active Cooler and a 64 GB microSD card.
-- Ollama with `qwen3:4b-instruct`, kept in memory.
-- The agent as a service (`deploy/install.sh`).
-- Signal, through `signal-cli`, on the agent's own number
-  (`deploy/register-signal.sh`). `deploy/update-signal-cli.sh` installs
-  signal-cli and what it needs: Java 25, from Raspberry Pi OS if it has it,
-  otherwise from Adoptium, and an ARM library for signal-cli. Read it before
-  you run it.
-- Tailscale, so I can reach the Pi from my Mac.
 
 ## What is next
 
