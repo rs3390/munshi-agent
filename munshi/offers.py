@@ -72,12 +72,12 @@ def _setup(cfg):
     examples = None
     if use_examples:
         path = cfg.brain_path.expanduser() / cfg.promise_eval
-        _, rows = ev.load_set(path)
-        notes = {row.id: row.note for row in rows if row.split == "tune"}
-        examples = [
-            (notes[rid], {"promises": [{(field if k == "who" else k): v for k, v in item.items()} for item in answer]})
-            for rid, answer in ev.EXAMPLES.items()
-        ]
+        examples, problems = ev.worked_examples(path, field)
+        for rid, why in problems.items():  # a bad pair teaches the model wrong; drop it, keep the rest
+            log.warning("promise example %s dropped: %s", rid, why)
+        if not examples:
+            log.warning("no usable worked examples in %s; reading notes without them", cfg.promise_eval)
+            examples = None
     if readings > 1:
         temperature = 0.7  # three readings must be free to differ
     model = cfg.default_model if role == "default" else cfg.reasoning_model

@@ -108,6 +108,7 @@ class Result:
     label: str = ""
     seconds: float = 0.0
     changed: list = field(default_factory=list)
+    sources: list = field(default_factory=list)  # the notes the search handed the model (added 2026-11-29)
 
 
 def _words(cell: str) -> tuple:
@@ -207,7 +208,8 @@ def run(rows: list, agent: Agent, brain: Path, clock: Callable[[], float] = time
             passed, why = False, reply.text
         else:
             passed, why = score(row, reply, changed)
-        result = Result(row, passed, why, visible_text(reply), reply.label, round(seconds, 1), changed)
+        result = Result(row, passed, why, visible_text(reply), reply.label, round(seconds, 1), changed,
+                        list(getattr(reply, "sources", []) or []))
         results.append(result)
         if on_result:
             on_result(result)
@@ -269,6 +271,8 @@ def report(results: list, set_path: Path, model: str, when: datetime, bars: bool
     for r in results:
         out += [f"### {r.row.id}", "", f"Sent: `{r.row.message}`", ""]
         out += [f"> {line}" if line else ">" for line in (r.reply or "(no reply)").splitlines()]
+        if r.sources:  # which notes the answer was written from: tells a search miss from a model miss
+            out += ["", "Sources: " + ", ".join(f"`{s}`" for s in r.sources)]
         out.append("")
     return "\n".join(out) + "\n"
 

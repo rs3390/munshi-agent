@@ -32,6 +32,27 @@ Every note is treated as sent **Monday 2026-11-16, 09:00**.
 | n11 | tune | released | claude | ravi model - not needed | none | | | |
 | n12 | tune | news | claude | office hours -> fri | none | | | |
 | n13 | test | news | claude | report shipped | none | | | |
+
+## Worked examples
+
+| id | kind | person | what | when | conditional |
+|---|---|---|---|---|---|
+| `c01` | mine | Justin | send the deck | fri | no |
+| `c05` | mine | Gloria | dinner booking | before wed | no |
+| `c11` | mine | Ravi | reply | | no |
+| `c19` | mine | Ravi | send the model | monday | no |
+| `c19` | mine | Rekha | send the memo | wed | no |
+| `c25` | mine | me | renew gym | | no |
+| `o01` | owed | Justin | send the JD | fri | no |
+| `o07` | mine | Rekha | review her deck | tonight | no |
+| `o07` | owed | Rekha | her notes | by thu | no |
+| `o09` | owed | Lauren | send the memo | by eod | no |
+| `u01` | unclear | Lauren | memo comments | eod | no |
+| `u03` | unclear | Ravi | the model | by thu | no |
+| `n01` | none | | | | |
+| `n03` | none | | | | |
+| `n11` | none | | | | |
+| `n12` | none | | | | |
 """
 
 
@@ -170,6 +191,62 @@ class EvalRunnerTest(unittest.TestCase):
         self.run_eval(chat, "--setup", "C", "--only", "c01")
         self.assertEqual(chat.calls[-1]["model"], "qwen3:4b")
         self.assertTrue(chat.calls[-1]["think"])
+
+
+class WorkedExamplesTest(unittest.TestCase):
+    """Added 2026-11-29. The answers lived in code and a brain's notes in its file,
+    matched by id; a brain with other notes got "deck to sam fri" answered as Justin."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.path = Path(self.tmp.name) / "commitments.md"
+        self.out = Path(self.tmp.name) / "out"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_examples_come_from_the_file_beside_their_notes(self):
+        self.path.write_text(SET, encoding="utf-8")
+        pairs, problems = ev.worked_examples(self.path)
+        self.assertEqual(problems, {})
+        self.assertEqual(len(pairs), 16 - 2)  # every tune note with a row, test notes never
+        self.assertIn(("deck to justin fri", {"promises": [{"kind": "mine", "who": "Justin", "what": "send the deck",
+                                                            "when": "fri", "conditional": False}]}), pairs)
+
+    def test_the_examples_table_is_not_read_as_notes(self):
+        self.path.write_text(SET, encoding="utf-8")
+        _, rows = ev.load_set(self.path)
+        self.assertEqual(len(rows), 16)
+
+    def test_a_person_not_in_the_note_refuses_the_run(self):
+        self.path.write_text(SET.replace("| deck to justin fri |", "| deck to sam fri |"), encoding="utf-8")
+        with self.assertRaises(SystemExit) as caught:
+            ev.main(["--set", str(self.path), "--out", str(self.out), "--setup", "B3"], chat=silent)
+        self.assertIn("c01: person Justin is not in the note 'deck to sam fri'", str(caught.exception))
+
+    def test_a_setup_with_examples_needs_the_table(self):
+        self.path.write_text(SET.split("## Worked examples")[0], encoding="utf-8")
+        with self.assertRaises(SystemExit):
+            ev.main(["--set", str(self.path), "--out", str(self.out), "--setup", "B"], chat=silent)
+        ev.main(["--set", str(self.path), "--out", str(self.out), "--setup", "A", "--only", "c01"], chat=silent)
+
+    def test_example_rows_are_invisible_to_a_notes_only_parser(self):
+        # brain-agent reads the same brain file with only the notes regex; plain ids would break it.
+        import re
+        text = ev.DEFAULT_SET.read_text(encoding="utf-8")
+        table = text.split(ev.EXAMPLES_HEADING, 1)[1].split("\n## ", 1)[0]
+        self.assertFalse([line for line in table.splitlines() if re.match(r"\| [cnou]\d\d \|", line)])
+
+    def test_the_starter_set_pairs_all_match(self):
+        pairs, problems = ev.worked_examples(ev.DEFAULT_SET)
+        self.assertEqual(problems, {})
+        self.assertEqual(len(pairs), 14)
+
+    def test_the_default_set_is_the_starter_one_and_runs_on_a_fresh_clone(self):
+        self.assertTrue(ev.DEFAULT_SET.is_file())
+        self.assertEqual(ev.DEFAULT_SET.relative_to(ev.REPO_ROOT).as_posix(), "starter-brain/agent/evals/commitments.md")
+        ev.main(["--out", str(self.out), "--setup", "A", "--only", "c01"], chat=silent)
+        self.assertTrue(list(self.out.glob("commitments-A-*.md")))
 
 
 class PersonFieldTest(unittest.TestCase):

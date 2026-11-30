@@ -132,6 +132,20 @@ class ScoreTest(unittest.TestCase):
 
 
 class ReportTest(unittest.TestCase):
+    def test_each_reply_lists_the_notes_it_was_written_from(self):
+        result = ev.Result(row("fact"), False, "x", "reply", sources=["startup/mockup.md", "knowledge/people/justin.md"])
+        text = ev.report([result], ev.DEFAULT_SET, "m", __import__("datetime").datetime(2026, 11, 29))
+        self.assertIn("Sources: `startup/mockup.md`, `knowledge/people/justin.md`", text)
+
+    def test_run_keeps_the_sources_the_agent_returned(self):
+        class StubAgent:
+            def handle(self, message):
+                return llm.Reply(text="It moved a week.", label="lookup", sources=["startup/mockup.md"])
+        import tempfile
+        with tempfile.TemporaryDirectory() as brain:
+            results = ev.run([row("fact", "moved")], StubAgent(), Path(brain))
+        self.assertEqual(results[0].sources, ["startup/mockup.md"])
+
     def test_no_home_folder_and_a_code_line(self):
         result = ev.Result(row("fact"), True, "ok", "reply")
         text = ev.report([result], ev.DEFAULT_SET, "m", __import__("datetime").datetime(2026, 11, 28), version="abc1234")

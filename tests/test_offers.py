@@ -121,6 +121,22 @@ class OffersTest(unittest.TestCase):
         self.agent.handle("remind me fri to send the deck")
         self.assertEqual(self.agent.state.get(offers.QUEUE_KEY, []), [])
 
+    def test_a_mismatched_example_is_dropped_with_a_warning(self):
+        # 2026-11-29: a brain whose c01 is "deck to sam fri" must not be shown "Justin" as its answer.
+        self.fx.write("agent/evals/commitments.md", SET.replace(
+            "| c01 | tune | clear | claude | deck to justin fri |", "| c01 | tune | clear | claude | deck to sam fri |"))
+        agent = Agent(replace(self.cfg, promise_setup="B3"), chat=self.model, now=lambda: NOW)
+        agent.handle("note: ravi model thu")
+        self.model.will_find(("mine", "Ravi", "the model", "thu", False))
+        with self.assertLogs("munshi", "WARNING") as logs:
+            offers.process(agent, NOW)
+        self.assertTrue(any("c01" in line and "Justin" in line for line in logs.output))
+        forms = [c for c in self.model.calls if c.get("output_schema")]
+        shown = " ".join(m["content"] for m in forms[-1]["messages"])
+        self.assertNotIn("deck to sam fri", shown)
+        self.assertIn("lauren to send memo by eod", shown)
+        self.assertIn("Remind you", agent.outbox.take()[0])
+
     def test_setup_d_without_the_eval_file_offers_nothing(self):
         agent = Agent(replace(self.cfg, promise_setup="D"), chat=self.model, now=lambda: NOW)
         agent.handle("note: ravi model thu")

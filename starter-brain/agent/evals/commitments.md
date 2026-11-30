@@ -158,6 +158,36 @@ Categories, `mine`: `clear` (promise with a date), `implicit` (debt or turn),
 | n12 | tune | news | claude | standup -> fri | none | | | |
 | n13 | test | news | claude | laura's team shipped the new press line last week | none | | | |
 
+## Worked examples
+
+The answers shown to the model, beside the note each one answers, for
+setups B to D (and for promise reading in daily use, which runs B3).
+`tune` notes only. One row per promise; `none` for a note with none.
+The id is in backticks so that the notes table's parser skips these rows.
+`when` is the date words as the note has them; code works out the day.
+The runner refuses a row whose person is not named in its note, and the
+agent drops it with a warning: a mismatched pair teaches the model to name
+people who are not there.
+
+| id | kind | person | what | when | conditional |
+|---|---|---|---|---|---|
+| `c01` | mine | Justin | send the deck | fri | no |
+| `c05` | mine | Ravi | sort the dinner booking | before wed | no |
+| `c11` | mine | Gloria | reply re thanksgiving |  | no |
+| `c19` | mine | Ravi | send the photos | monday | no |
+| `c19` | mine | Rekha | send the memo | wednesday | no |
+| `c25` | mine | me | renew the gym membership |  | no |
+| `o01` | owed | Justin | send the intro list | fri | no |
+| `o07` | mine | Rekha | review her deck | tonight | no |
+| `o07` | owed | Rekha | her notes on my deck | by thu | no |
+| `o09` | owed | Rekha | send the memo | by eod | no |
+| `u01` | unclear | Rekha | comments on the memo | eod | no |
+| `u03` | unclear | Ravi | the photos | by thu | no |
+| `n01` | none | | | | |
+| `n03` | none | | | | |
+| `n11` | none | | | | |
+| `n12` | none | | | | |
+
 ## Results
 
 Add a row per run. Raw results: `evals/results/` in the munshi-agent

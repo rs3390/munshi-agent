@@ -30,33 +30,16 @@ from .config import load_config
 from .promises import RULES, RULES_V2, RULES_V3, Promise, Reading, offer, read_note, schema_for
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_SET = Path("~/brain/agent/evals/commitments.md")
+DEFAULT_SET = REPO_ROOT / "starter-brain" / "agent" / "evals" / "commitments.md"
 SELF_NAMES = {"", "me", "myself", "self", "i", "founder", "the founder"}  # plus the config founder_name
 
-# Worked notes for setups B and D: tune notes only, with the date words as
-# written. The runner refuses to start if any of these is a test note.
-EXAMPLES = {
-    "c01": [{"kind": "mine", "who": "Justin", "what": "send the deck", "when": "fri", "conditional": False}],
-    "c05": [{"kind": "mine", "who": "Ravi", "what": "sort the dinner booking", "when": "before wed", "conditional": False}],
-    "c11": [{"kind": "mine", "who": "Gloria", "what": "reply re thanksgiving", "when": "", "conditional": False}],
-    "c19": [
-        {"kind": "mine", "who": "Ravi", "what": "send the photos", "when": "monday", "conditional": False},
-        {"kind": "mine", "who": "Rekha", "what": "send the memo", "when": "wednesday", "conditional": False},
-    ],
-    "c25": [{"kind": "mine", "who": "me", "what": "renew the gym membership", "when": "", "conditional": False}],
-    "o01": [{"kind": "owed", "who": "Justin", "what": "send the intro list", "when": "fri", "conditional": False}],
-    "o07": [
-        {"kind": "mine", "who": "Rekha", "what": "review her deck", "when": "tonight", "conditional": False},
-        {"kind": "owed", "who": "Rekha", "what": "her notes on my deck", "when": "by thu", "conditional": False},
-    ],
-    "o09": [{"kind": "owed", "who": "Rekha", "what": "send the memo", "when": "by eod", "conditional": False}],
-    "u01": [{"kind": "unclear", "who": "Rekha", "what": "comments on the memo", "when": "eod", "conditional": False}],
-    "u03": [{"kind": "unclear", "who": "Ravi", "what": "the photos", "when": "by thu", "conditional": False}],
-    "n01": [],
-    "n03": [],
-    "n11": [],
-    "n12": [],
-}
+# Worked notes for setups B to D live in the eval file itself, under this
+# heading, beside the notes they answer: one row per promise, `none` for a
+# note with none. Code holds none, so each brain carries its own matched pairs.
+# Moved out of code on 2026-11-29: the code had one brain's answers, and a
+# brain with other notes under the same ids got pairs that contradicted
+# themselves ("deck to sam fri" answered as a promise to Justin).
+EXAMPLES_HEADING = "## Worked examples"
 
 SETUPS = {
     # name: (model role, use examples, think, temperature, longest reply, rules)
@@ -91,8 +74,11 @@ def load_set(path: Path):
     if not sent:
         raise SystemExit(f"no 'sent' date found in {path}")
     rows = []
+    section = ""
     for line in text.splitlines():
-        if not re.match(r"\| [cnou]\d\d \|", line):
+        if line.startswith("## "):
+            section = line.strip()
+        if section == EXAMPLES_HEADING or not re.match(r"\| [cnou]\d\d \|", line):
             continue
         cells = _cells(line)
         if len(cells) != 9:
@@ -108,6 +94,74 @@ def load_set(path: Path):
                 promises.append((kind, w, t, day))
         rows.append(Row(rid, split, category, by, note, promises))
     return date.fromisoformat(sent.group(1)), rows
+
+
+def load_examples(path: Path) -> dict:
+    """{note id: [promise dict, ...]} from the worked-examples table, in file order.
+
+    Columns: id, kind, person, what, when (as written in the note), conditional.
+    A note whose kind is `none` maps to an empty list."""
+    examples: dict = {}
+    section = ""
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        if line.startswith("## "):
+            section = line.strip()
+            continue
+        # The id is in backticks (`c01`) so that a parser reading only the notes table,
+        # such as brain-agent's, skips these rows instead of failing on them.
+        if section != EXAMPLES_HEADING or not re.match(r"\| `?[cnou]\d\d`? \|", line):
+            continue
+        cells = _cells(line)
+        if len(cells) != 6:
+            raise ValueError(f"worked example has {len(cells)} cells, expected 6: {line[:60]}")
+        rid, kind, person, what, when, conditional = cells
+        rid = rid.strip("`")
+        answers = examples.setdefault(rid, [])
+        if kind != "none":
+            answers.append({"kind": kind, "who": person, "what": what, "when": when,
+                            "conditional": conditional.lower() in ("yes", "true")})
+    return examples
+
+
+def _named_in(person: str, note: str) -> bool:
+    """True if the note names the person, or the person is the founder."""
+    if person.strip().lower() in SELF_NAMES:
+        return True
+    first = person.split()[0].lower() if person.split() else ""
+    return bool(first) and re.search(rf"\b{re.escape(first)}\b", note.lower()) is not None
+
+
+def example_problems(examples: dict, rows: list) -> dict:
+    """{note id: why} for every worked example that must not be shown to the model."""
+    by_id = {row.id: row for row in rows}
+    problems = {}
+    for rid, answers in examples.items():
+        row = by_id.get(rid)
+        if row is None:
+            problems[rid] = "no note with this id"
+        elif row.split != "tune":
+            problems[rid] = "not a tune note"
+        else:
+            missing = [a["who"] for a in answers if not _named_in(a["who"], row.note)]
+            if missing:
+                problems[rid] = f"person {', '.join(missing)} is not in the note '{row.note}'"
+    return problems
+
+
+def worked_examples(path: Path, field: str = "who") -> tuple:
+    """([(note, answer form), ...], {note id: why dropped}) for setups B to D.
+
+    field is the form's name for the other person: "who", or "person" for B3."""
+    _, rows = load_set(path)
+    examples = load_examples(path)
+    problems = example_problems(examples, rows)
+    notes = {row.id: row.note for row in rows}
+    pairs = [
+        (notes[rid], {"promises": [{(field if k == "who" else k): v for k, v in item.items()} for item in answer]})
+        for rid, answer in examples.items()
+        if rid not in problems
+    ]
+    return pairs, problems
 
 
 def who_matches(expected: str, got: str, founder: str = "") -> bool:
@@ -261,10 +315,6 @@ def main(argv: Optional[list] = None, chat: Callable = llm.chat) -> int:
 
     config = load_config(args.config)
     today, rows = load_set(Path(args.set).expanduser())
-    by_id = {row.id: row for row in rows}
-    for rid in EXAMPLES:
-        if rid not in by_id or by_id[rid].split != "tune":
-            raise SystemExit(f"worked example {rid} is not a tune note; refusing to run")
     if args.split != "all":
         rows = [row for row in rows if row.split == args.split]
     if args.only:
@@ -278,10 +328,13 @@ def main(argv: Optional[list] = None, chat: Callable = llm.chat) -> int:
     field = PERSON_FIELD.get(base, "who")
     examples = None
     if use_examples:
-        examples = [
-            (by_id[rid].note, {"promises": [{(field if k == "who" else k): v for k, v in item.items()} for item in answer]})
-            for rid, answer in EXAMPLES.items()
-        ]
+        examples, problems = worked_examples(Path(args.set).expanduser(), field)
+        if problems:
+            raise SystemExit("worked examples refused, so the run would not be fair: "
+                             + "; ".join(f"{rid}: {why}" for rid, why in problems.items()))
+        if not examples:
+            raise SystemExit(f"setup {args.setup} needs worked examples, and {args.set} has no "
+                             f"'{EXAMPLES_HEADING}' table")
     schema = schema_for(field)
     runs = 3 if args.setup == "D" else 1
     if runs > 1:
