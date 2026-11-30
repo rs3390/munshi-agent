@@ -324,8 +324,7 @@ looks like.
 Claude wrote the code. Every time it put out some code, I read it. I asked
 what a function did, how it worked and why it was written that way. My part
 was deciding what the agent should do and what good looked like. I wrote the
-spec and the acceptance criteria for each piece, read every change, and
-tested it.
+spec and the acceptance criteria for each piece, and tested it.
 
 I also learnt to test it properly. Claude wrote more than 350 tests, to my
 specification, and they run in under a minute on my Mac. When a bug turns
