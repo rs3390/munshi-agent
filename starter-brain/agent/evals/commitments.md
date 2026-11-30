@@ -1,7 +1,7 @@
 ---
 type: eval
 created: 2026-11-24
-status: adapted from a private set of the same shape; not yet run on this set
+status: adapted from a private set of the same shape; run on a Raspberry Pi 5 2026-11-29 (A, B3)
 ---
 # Commitment eval: spotting promises in notes
 
@@ -160,10 +160,13 @@ Categories, `mine`: `clear` (promise with a date), `implicit` (debt or turn),
 
 ## Results
 
-No run on this set yet. Add a row per run.
+Add a row per run. Raw results: `evals/results/` in the munshi-agent
+repository, a `.md` report and a `.jsonl` of the model's raw replies per run.
 
 | Date | Setup | Sorting | Test notes | Due dates | False offers | Time | Note |
 |---|---|---|---|---|---|---|---|
+| 2026-11-29 | A | 34/53 FAIL | 13/22 FAIL | 18/32 | 0/13 | 9.3 s a note | Raspberry Pi 5, `qwen3:4b-instruct`, code `1703ab0`. Published: `evals/results/commitments-A-20261129-1732.md`. No-date offers ask when 5/11; person right 21/23. Most misses are promises read as none. Same sorting score as A on the private set |
+| 2026-11-29 | B3 | 46/53 FAIL | 16/22 FAIL | 26/32 | 0/13 | 14.3 s a note | Same Pi and code. Published: `evals/results/commitments-B3-20261129-1744.md`. Tune 30/31 (only c14 wrong); test misses c13, c15, c17, o04, u02, u04. No-date offers ask when 8/11; person right 32/36. Sorting, test notes, tune and false offers all match B3 on the private set |
 
 ### Where the setups came from
 

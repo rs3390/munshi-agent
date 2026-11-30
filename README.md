@@ -234,10 +234,30 @@ it, the model sometimes mixed up who owes whom. However, the search is the
 first limit, and it is the one I am fixing next. Until then, ask in the words
 your notes use, and treat "Not in the brain" as "I could not find it".
 
-These are numbers from my Mac, from one run. Every reply from it is in
-`evals/results/answers-20261128-2156.md`. Both evals ship in
-`starter-brain/agent/evals/`. I will add the Pi's numbers once it runs this
-version.
+The first run was on my Mac. Every reply from it is in
+`evals/results/answers-20261128-2156.md`.
+
+I repeated this set of evaluations on the Pi, using the same code and
+model. Turns out Bob got more answers right on the Pi - 5 of 7 facts
+(against 4 on the Mac). He fixed two of the Mac's mistakes and made a new
+one of his own. Asked what Justin wants in the weekly update, he said the
+update had moved a week because the PLC data was late. That happened to
+the mockup. Nothing in Raj's notes says the update moved. The model has
+some randomness in it, so two runs of the same questions give slightly
+different answers, and a difference of one made-up fact is within that.
+The search missed the same questions on both machines. Every reply is in
+`evals/results/answers-20261129-1712.md`.
+
+I also ran the promise eval on the Pi. It checks whether Bob spots a
+promise inside a note and offers to remind Raj about it, with the right
+person and the right day. Eg: "told justin i'd send the deck friday"
+should come back as a promise to Justin, to send the deck, due Friday. It
+also checks the other way round: a note that holds no promise should get
+no offer. With worked examples in the prompt, Bob read 46 of 53 notes
+correctly, against a bar of 48. He never offered a reminder for a note
+that held no promise. My own agent got the same 46 on the private version
+of this set. Both evals ship in `starter-brain/agent/evals/`, and the raw
+results of every published run are in `evals/results/`.
 
 ## Who should try this
 

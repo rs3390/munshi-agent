@@ -1,7 +1,7 @@
 ---
 type: eval
 created: 2026-11-24
-status: run on a Mac 2026-11-27 and 2026-11-28; not yet on the Pi
+status: run on a Mac 2026-11-27 and 2026-11-28, and on a Raspberry Pi 5 2026-11-29
 ---
 # Answer eval: does the agent answer from the brain, and only from it?
 
@@ -115,8 +115,11 @@ Runs kept as evidence are in `evals/results/` in the munshi-agent repository.
 | 2026-11-28 | MacBook Air, `qwen3:4b-instruct`, code `fdd2c5c`. **Published:** `evals/results/answers-20261128-2156.md` | q and r | 4/7 | 1/2 | 1/2 | 1/1 | 6/7 | 4/4 | 5 s | Word check 5/7 on facts; q07 passed it but says "you owe Justin introductions", the wrong way round. q01 invented "flying back on Monday 30 November" again, and the runner now fails it. q04 search found nothing; q09 wrong section; q03 dropped "one page"; q12 had only the log |
 | 2026-11-28 | same run | b | 1/4 | 1/2 | 0/2 | 0/1 | 1/2 | 1/1 | 2 s | Word check 1/2 on changed; b08 passed it but says the goal moved "from 2026", it was 2027. b07 invented a cause again; b05 half reversed; b11 gave the date, not the time; b01, b02 search found nothing; b09 no pending line |
 | 2026-11-28 | same run | x (blind) | 0/6 | 2/3 | | | 2/2 | | 1 s | Same as the first blind run: six misses are the search (x02, x03, x05, x07, x09, x10); x08 wrong passages; x11 blended Rekha's note into a wrong priority. x09 (premise) 0/1 |
+| 2026-11-29 | Raspberry Pi 5, `qwen3:4b-instruct`, code `1703ab0`. **Published:** `evals/results/answers-20261129-1712.md` | q and r | 5/7 | 1/2 | 1/2 | 1/1 | 6/7 | 4/4 | 28 s | Word check the same as the Mac on all 47 rows; eight replies worded differently. q07 now right (no reversal). q03 new made-up fact: says the update "was moved due to delayed PLC data", which is the mockup's delay (the passage from `startup/mockup.md` says "It was due Friday 20 November" with no subject). q02 passed, flagged: right answer, then "The passage does not cover where you are having dinner on Saturday". q01 invented the return flight again; q04, q09, q12 as on the Mac |
+| 2026-11-29 | same run | b | 1/4 | 1/2 | 1/2 | 0/1 | 1/2 | 1/1 | 21 s | b08 now right ("changed to 2028"). b07 invented a cause again; b05 half reversed; b11 gave the date, not the time; b01, b02 search found nothing; b09 no pending line |
+| 2026-11-29 | same run | x (blind) | 0/6 | 2/3 | | | 2/2 | | 14 s | Identical replies to the Mac's on 11 of 12 rows. Same six search misses; x08 wrong passages; x11 the same wrong priority. x09 (premise) 0/1 |
 
-The first four runs are scratch, made before the review's fixes, and are not published. The fifth is the published run. All five are on a Mac; the Pi's numbers come once it runs this version.
+The first four runs are scratch, made before the review's fixes, and are not published. The fifth (Mac) and sixth (Pi) are published. Made-up facts: five on the Mac (q01, q07, b07, b08, x11), four on the Pi (q01, q03, b07, x11). At temperature 0.3 two runs of the same questions differ, so a difference of one is within run-to-run variation, not a difference between the machines.
 
 ### Where this came from
 
